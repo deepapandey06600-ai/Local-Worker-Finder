@@ -6,18 +6,18 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
-test("package.json: main is backend/server.js, start + test scripts exist, version 4", () => {
+test("package.json: main is backend/server.js, start + test scripts exist, version 5", () => {
   const pkg = JSON.parse(read("package.json"));
   assert.equal(pkg.main, "backend/server.js");
   assert.equal(pkg.scripts.start, "node backend/server.js");
   assert.match(pkg.scripts.test, /node --test/);
-  assert.equal(pkg.version, "4.0.0");
+  assert.equal(pkg.version, "5.0.0");
   assert.ok(pkg.engines && pkg.engines.node, "package.json must declare engines.node");
 });
 
 test("all pages and scripts exist", () => {
   for (const f of ["index.html", "login.html", "register.html", "account.html", "admin.html",
-    "script.js", "login.js", "register.js", "account.js", "admin.js", "header.js", "style.css",
+    "script.js", "login.js", "register.js", "account.js", "admin.js", "header.js", "theme.js", "style.css",
     "backend/server.js", "README.md", "DEPLOY.md", "render.yaml", "Procfile", ".node-version", ".env.example", ".gitignore", "run.sh"]) {
     assert.ok(fs.existsSync(path.join(root, f)), f + " missing");
   }
@@ -126,7 +126,8 @@ test("admin delete removes bookings too, and account book flow exists", () => {
   const js = read("account.js");
   assert.ok(js.includes("data-book-fav") || js.includes("book-fav"), "account favourites have no real Book button");
   assert.ok(js.includes("localDateString"), "account booking still uses UTC dates or has no local-date helper");
-  assert.ok(!js.includes("Book again"), "account favourites still have the misleading 'Book again' link");
+  assert.ok(js.includes("Book again"), "account bookings have no Book again button (v5)");
+  assert.ok(js.includes("bookingTimeline"), "account bookings have no status timeline (v5)");
 });
 
 test("node_modules / workers.db are git-ignored, not part of the shipped source", () => {
@@ -141,7 +142,7 @@ test("v4 production-ready for free Render hosting", () => {
   for (const f of ["render.yaml", "Procfile", ".node-version", "DEPLOY.md"]) {
     assert.ok(fs.existsSync(path.join(root, f)), f + " missing");
   }
-  assert.equal(read(".node-version").trim(), "20", ".node-version must be 20");
+  assert.equal(read(".node-version").trim(), "22", ".node-version must be 22 (Node 20 segfaulted on Render)");
   assert.ok(read("Procfile").includes("npm start"), "Procfile must start with npm start");
   const yaml = read("render.yaml");
   assert.ok(yaml.includes("plan: free"), "render.yaml must use the free plan");
@@ -158,6 +159,41 @@ test("v4 production-ready for free Render hosting", () => {
   assert.ok(s.includes("0.0.0.0"), "server.js must bind to 0.0.0.0");
   assert.ok(s.includes("X-Content-Type-Options"), "server.js must set security headers");
   assert.ok(s.includes("X-Frame-Options"), "server.js must set X-Frame-Options");
-  assert.ok(read("index.html").includes("v4.0.0"), "home footer must show v4.0.0");
+  assert.ok(read("index.html").includes("v5.0.0"), "home footer must show v5.0.0");
   assert.ok(read("README.md").includes("DEPLOY.md"), "README must link to DEPLOY.md");
+});
+
+test("v5 reviews, profile, filters, dark mode", () => {
+  const srv = read("backend/server.js");
+  for (const r of ["/api/workers/:id/reviews", "CREATE TABLE IF NOT EXISTS reviews",
+    "avg_rating", "review_count", "minRating", "price-asc", "price-desc",
+    "experience_years", "updated_at"]) {
+    assert.ok(srv.includes(r), "server.js missing v5 feature: " + r);
+  }
+  const home = read("index.html");
+  for (const r of ['id="profile-modal"', 'id="area-filter"', 'id="min-rating"',
+    'id="max-price-range"', 'id="hero-area-count"', "theme-toggle", "theme.js",
+    "price-asc", "price-desc", "<svg"]) {
+    assert.ok(home.includes(r), "index.html missing v5 UI: " + r);
+  }
+  const js = read("script.js");
+  for (const r of ["openProfile", "/reviews", "star-picker", "data-profile",
+    "skeleton", "animateCounter", "minRating", "max-price-range"]) {
+    assert.ok(js.includes(r), "script.js missing v5 feature: " + r);
+  }
+  for (const f of ["index.html", "login.html", "register.html", "account.html", "admin.html"]) {
+    const html = read(f);
+    assert.ok(html.includes("theme-toggle"), f + " has no dark mode toggle");
+    assert.ok(html.includes("theme.js"), f + " does not load theme.js");
+    assert.ok(html.includes("lwf-theme"), f + " does not apply the saved theme before paint");
+  }
+  const theme = read("theme.js");
+  assert.ok(theme.includes("localStorage"), "theme.js must persist the theme");
+  assert.ok(theme.includes("prefers-color-scheme"), "theme.js must respect prefers-color-scheme");
+  const css = read("style.css");
+  assert.ok(css.includes('[data-theme="dark"]'), "style.css has no dark mode rules");
+  assert.ok(css.includes(".skeleton"), "style.css has no skeleton loading");
+  assert.ok(css.includes(".timeline"), "style.css has no booking timeline");
+  assert.ok(read("README.md").includes("What's new in v5"), "README must document v5");
+  assert.ok(read("DEPLOY.md").includes("NODE_VERSION=22"), "DEPLOY.md must note NODE_VERSION=22");
 });
