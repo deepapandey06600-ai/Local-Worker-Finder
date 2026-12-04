@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Create account | Local Worker Finder</title>
+<link rel="stylesheet" href="style.css" />
+<script src="register.js" defer></script>
+</head>
+<body>
+<main class="auth-page">
+  <section class="auth-brand">
+    <span class="logo" style="color:#fff"><span class="logo-mark">⌂</span>Local<span style="color:#5EEAD4">Worker</span></span>
+    <div>
+      <h1>Join Local Worker Finder.<br /><span>Find help, or be the help.</span></h1>
+      <p>Customers book trusted local workers. Workers get found by neighbours — after a quick admin approval.</p>
+      <div class="auth-points">
+        <div>🙋 Customers — book, save favourites, track jobs</div>
+        <div>🧑‍🔧 Workers — create a profile, get bookings</div>
+        <div>✓ Every worker profile is reviewed by an admin</div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:#94A3B8">© <span id="year"></span> Local Worker Finder</p>
+  </section>
+  <section class="auth-form-wrap">
+    <div class="auth-card">
+      <p class="eyebrow">Create an account</p>
+      <h2>Join in a minute</h2>
+      <p>Choose your account type — worker fields appear only for workers.</p>
+      <div class="seg" role="group" aria-label="Account type">
+        <button type="button" id="seg-customer" class="active">🙋 Customer</button>
+        <button type="button" id="seg-worker">🧑‍🔧 Worker</button>
+      </div>
+      <form id="register-form" novalidate>
+        <input type="hidden" id="role" name="role" value="customer" />
+        <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" required placeholder="e.g. Aarav Sharma" /></div>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required placeholder="you@example.com" /></div>
+        <div class="field"><label for="password">Password (at least 8 characters)</label>
+          <div class="input-wrap"><input id="password" name="password" type="password" required minlength="8" placeholder="At least 8 characters" />
+          <button class="eye" type="button" id="toggle-pw" aria-label="Show password">👁</button></div>
+        </div>
+        <div id="worker-fields" class="hidden">
+          <div class="field"><label for="service">Service you provide</label>
+            <select id="service" name="service">
+              <option value="">Choose a service…</option>
+              <option>Plumber</option><option>Electrician</option><option>Cleaner</option><option>Carpenter</option>
+              <option>Painter</option><option>AC Technician</option><option>Gardener</option>
+            </select></div>
+          <div class="field"><label for="area">Your service area</label>
+            <select id="area" name="area">
+              <option value="">Choose your area…</option>
+              <option>Green Park</option><option>Lajpat Nagar</option><option>South Extension</option><option>Hauz Khas</option><option>Saket</option><option>Malviya Nagar</option>
+            </select></div>
+          <div class="field">
+            <button class="btn btn-ghost btn-sm" type="button" id="use-my-location">📍 Use my location</button>
+            <input type="hidden" id="reg-lat" name="lat" />
+            <input type="hidden" id="reg-lng" name="lng" />
+            <p class="hint" id="reg-location-status">Or pick your area above — your profile will appear near that area on the map.</p>
+          </div>
+          <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" placeholder="+91…" /></div>
+          <div class="field"><label for="price">Price per visit (₹)</label><input id="price" name="price" type="number" min="1" placeholder="e.g. 400" /></div>
+          <p class="hint" style="font-size:13px;color:var(--muted)">Worker profiles start as <b>pending</b> and appear on the site after admin approval.</p>
+        </div>
+        <p class="form-msg" id="register-message" aria-live="polite"></p>
+        <button class="btn btn-block" type="submit" id="register-submit">Create account →</button>
+      </form>
+      <p style="margin-top:18px;font-size:14px">Already registered? <a class="link" href="login.html">Log in here →</a></p>
+    </div>
+  </section>
+</main>
+<div class="toast-wrap" id="toast-wrap"></div>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Find trusted local workers — plumbers, electricians, cleaners, carpenters and more — and book them in minutes." />
+<title>Local Worker Finder — Find trusted local help</title>
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="header.js" defer></script>
+<script src="script.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="logo" href="index.html"><span class="logo-mark">⌂</span>Local<span>Worker</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#workers" class="active">Find workers</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="account.html" id="nav-account" class="hidden">My Account</a>
+      <a href="admin.html" id="nav-admin" class="hidden">Admin</a>
+    </nav>
+    <div class="header-right" id="header-auth"><a class="btn btn-ghost btn-sm" href="login.html">Log in</a></div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <p class="eyebrow">Local help, made simple</p>
+        <h1>Find the right help<br />right around <span>you.</span></h1>
+        <p class="lead">Trusted local professionals for the jobs that make a house a home — verified, rated by neighbours, and bookable in minutes.</p>
+        <form class="search-card" id="search-form">
+          <input id="search-input" type="search" placeholder="Search a service, like plumber" aria-label="Search by service" />
+          <input id="location-input" type="text" list="area-list" placeholder="Area, like Saket" aria-label="Search by area" />
+          <datalist id="area-list"></datalist>
+          <button class="btn" type="submit">Find a worker</button>
+        </form>
+        <div class="location-row">
+          <button class="btn btn-ghost btn-sm" type="button" id="use-location-btn">📍 Use my location</button>
+          <button class="btn btn-ghost btn-sm hidden" type="button" id="clear-location-btn">Clear location</button>
+          <span class="location-status" id="location-status" aria-live="polite"></span>
+        </div>
+        <p class="popular">Popular:
+          <button class="chip-btn" type="button" data-query="Plumber">Plumber</button>
+          <button class="chip-btn" type="button" data-query="Electrician">Electrician</button>
+          <button class="chip-btn" type="button" data-query="Cleaner">Cleaner</button>
+          <button class="chip-btn" type="button" data-query="AC Technician">AC Technician</button>
+        </p>
+        <div class="hero-stats">
+          <div><b id="hero-worker-count">—</b><span>Verified workers</span></div>
+          <div><b id="hero-avg-rating">—</b><span>Average rating</span></div>
+          <div><b>Same day</b><span>Booking</span></div>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-circle">🧑🏽‍🔧</div>
+        <div class="float-card fc-1">★ 4.9 · Ravi Kumar<small>Plumber · Green Park</small></div>
+        <div class="float-card fc-2">✓ Booking confirmed<small>Today · Electrician in Saket</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="categories-title">
+    <div class="section-head"><div><p class="eyebrow">What do you need?</p><h2 id="categories-title">Browse by service</h2></div></div>
+    <div class="category-list" id="category-list">
+      <button class="category-card active" type="button" data-category="All"><span class="ico">✨</span>All services</button>
+      <button class="category-card" type="button" data-category="Plumber"><span class="ico">🔧</span>Plumbers</button>
+      <button class="category-card" type="button" data-category="Electrician"><span class="ico">💡</span>Electricians</button>
+      <button class="category-card" type="button" data-category="Cleaner"><span class="ico">🧹</span>Cleaners</button>
+      <button class="category-card" type="button" data-category="Carpenter"><span class="ico">🪚</span>Carpenters</button>
+      <button class="category-card" type="button" data-category="Painter"><span class="ico">🖌️</span>Painters</button>
+      <button class="category-card" type="button" data-category="AC Technician"><span class="ico">❄️</span>AC Technicians</button>
+      <button class="category-card" type="button" data-category="Gardener"><span class="ico">🌿</span>Gardeners</button>
+    </div>
+
+    <div class="filters">
+      <label class="sort-control">Sort by
+        <select id="sort-select">
+          <option value="recommended">Recommended</option>
+          <option value="rating">Highest rated</option>
+          <option value="price">Lowest price</option>
+          <option value="distance">Nearest first</option>
+        </select>
+      </label>
+      <input id="min-price" type="number" min="0" placeholder="Min ₹" style="width:110px" aria-label="Minimum price" />
+      <input id="max-price" type="number" min="0" placeholder="Max ₹" style="width:110px" aria-label="Maximum price" />
+      <button class="fav-toggle" type="button" id="fav-only-btn" aria-pressed="false">♥ Favourites only</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="clear-filters">Clear filters</button>
+    </div>
+  </section>
+
+  <section class="section workers" id="workers" aria-labelledby="workers-title">
+    <div class="section-head"><div><p class="eyebrow" id="workers-eyebrow">Workers in Delhi</p><h2 id="workers-title">All workers</h2></div></div>
+    <p class="results-message" id="results-message" aria-live="polite">Loading workers…</p>
+    <div class="worker-grid" id="worker-grid"></div>
+    <p class="empty-state hidden" id="empty-state">No workers match your search. Try a different service, area or price.</p>
+    <p class="demo-note">Demo data — sample workers with sample phone numbers. Phone numbers shown are examples only.</p>
+  </section>
+
+  <section class="section map-section" id="map-section" aria-labelledby="map-title">
+    <div class="section-head"><div><p class="eyebrow">See them on the map</p><h2 id="map-title">Find workers on the map</h2></div></div>
+    <p class="map-intro">Tap a marker to see a worker's details and book. Use “Use my location” above to sort by distance and see yourself on the map.</p>
+    <div id="map" role="application" aria-label="Map of workers in Delhi"></div>
+    <div id="map-fallback" class="empty-state hidden">Map needs internet to load tiles — the worker list above still works. Check your connection and refresh the page to try again.</div>
+    <p class="demo-note">Demo data — sample workers. Coordinates are area-level approximations, not exact home addresses.</p>
+  </section>
+
+  <section class="how" id="how-it-works">
+    <div class="wrap">
+      <p class="eyebrow">Simple from start to finish</p><h2>Getting help is easy</h2>
+      <div class="steps">
+        <article><span>01</span><h3>Choose a service</h3><p>Search for the skill you need or browse the service categories.</p></article>
+        <article><span>02</span><h3>Compare local workers</h3><p>Review ratings, experience, locations, and starting prices. Save favourites for later.</p></article>
+        <article><span>03</span><h3>Book in minutes</h3><p>Pick a date, describe the job, and send a booking request. Track it in My Account.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="join" id="join">
+      <div><p class="eyebrow">Are you a local professional?</p><h2>Let your neighbours find you.</h2><p>Create a profile and help more people in your community.</p></div>
+      <a class="btn" href="register.html" style="background:#fff;color:var(--emerald-dark)">Join as a worker →</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer"><div class="wrap footer-inner">
+  <a class="logo" href="index.html"><span class="logo-mark">⌂</span>Local<span>Worker</span></a>
+  <p>Built for stronger local communities.</p>
+  <p>© <span id="year"></span> Local Worker Finder · v4.0.0 · <a class="link" href="login.html">Log in</a> · <a class="link" href="register.html">Create account</a></p>
+</div></footer>
+
+<!-- Book modal -->
+<div class="modal hidden" id="book-modal" role="dialog" aria-modal="true" aria-labelledby="book-title">
+  <div class="modal-card">
+    <h3 id="book-title">Book a worker</h3>
+    <p id="book-worker-line" style="font-size:14px"></p>
+    <form id="book-form">
+      <div class="field"><label for="book-date">Date</label><input id="book-date" type="date" required /></div>
+      <div class="field"><label for="book-desc">Describe the job</label><textarea id="book-desc" rows="3" required minlength="5" placeholder="e.g. Kitchen tap is leaking, need it fixed today."></textarea></div>
+      <p class="form-msg" id="book-message" aria-live="polite"></p>
+      <div style="display:flex;gap:10px">
+        <button class="btn" type="submit" id="book-submit" style="flex:1">Send booking request</button>
+        <button class="btn btn-ghost" type="button" id="book-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="toast-wrap" id="toast-wrap"></div>
+</body>
+</html>

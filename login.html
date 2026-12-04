@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Log in | Local Worker Finder</title>
+<link rel="stylesheet" href="style.css" />
+<script src="login.js" defer></script>
+</head>
+<body>
+<main class="auth-page">
+  <section class="auth-brand">
+    <span class="logo" style="color:#fff"><span class="logo-mark">⌂</span>Local<span style="color:#5EEAD4">Worker</span></span>
+    <div>
+      <h1>Welcome back.<br />Your local help is <span>one tap away.</span></h1>
+      <p>Book verified plumbers, electricians, cleaners and more — rated by your neighbours, confirmed in minutes.</p>
+      <div class="auth-points">
+        <div>✓ Verified workers &amp; real ratings</div>
+        <div>♥ Save favourites &amp; re-book in seconds</div>
+        <div>📅 Track every booking in My Account</div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:#94A3B8">© <span id="year"></span> Local Worker Finder · Built for stronger local communities.</p>
+  </section>
+
+  <section class="auth-form-wrap">
+    <div class="auth-card">
+      <p class="eyebrow">Log in</p>
+      <h2>Log in to your account</h2>
+      <p>Log in to find workers, book jobs and manage your account.</p>
+      <form id="login-form" novalidate>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" /></div>
+        <div class="field"><label for="password">Password</label>
+          <div class="input-wrap"><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Your password" />
+          <button class="eye" type="button" id="toggle-pw" aria-label="Show password">👁</button></div>
+        </div>
+        <p class="form-msg" id="login-message" aria-live="polite"></p>
+        <button class="btn btn-block" type="submit" id="login-submit">Log in →</button>
+      </form>
+      <div class="demo-box">
+        <p>One-click demo accounts</p>
+        <div class="demo-row">
+          <button class="demo-btn" type="button" data-email="admin@localworker.in" data-password="Admin@123">👑 Admin</button>
+          <button class="demo-btn" type="button" data-email="customer@demo.in" data-password="Demo@1234">🙋 Customer</button>
+          <button class="demo-btn" type="button" data-email="worker@demo.in" data-password="Demo@1234">🧑‍🔧 Worker</button>
+        </div>
+        <p style="font-size:12px;margin:8px 0 0;text-transform:none;letter-spacing:0;font-weight:400">Tap a demo account to fill the form, then press Log in.</p>
+      </div>
+      <p style="margin-top:18px;font-size:14px">New here? <a class="link" href="register.html">Create an account →</a></p>
+    </div>
+  </section>
+</main>
+<div class="toast-wrap" id="toast-wrap"></div>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard | Local Worker Finder</title>
+<link rel="stylesheet" href="style.css" />
+<script src="header.js" defer></script>
+<script src="admin.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="logo" href="index.html"><span class="logo-mark">⌂</span>Local<span>Worker</span></a>
+    <nav class="main-nav" aria-label="Admin navigation">
+      <a href="index.html">Main website</a>
+      <a href="account.html">My Account</a>
+      <a href="admin.html" class="active">Admin</a>
+    </nav>
+    <div class="header-right" id="header-auth"></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="page-head">
+    <p class="eyebrow">Admin dashboard</p>
+    <h1>Manage Local Worker Finder</h1>
+    <p id="admin-message" aria-live="polite">Loading dashboard…</p>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card"><span class="ico">👥</span><b id="stat-users">—</b><span>Total users</span></div>
+    <div class="stat-card"><span class="ico">✅</span><b id="stat-approved">—</b><span>Approved workers</span></div>
+    <div class="stat-card"><span class="ico">⏳</span><b id="stat-pending">—</b><span>Pending workers</span></div>
+    <div class="stat-card"><span class="ico">📅</span><b id="stat-bookings">—</b><span>Total bookings</span></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" type="button" data-tab="pending">Pending workers</button>
+    <button class="tab" type="button" data-tab="workers">All workers</button>
+    <button class="tab" type="button" data-tab="users">Users</button>
+    <button class="tab" type="button" data-tab="bookings">Bookings</button>
+  </div>
+
+  <section class="panel" id="tab-pending">
+    <h3>Pending worker applications</h3><p>Review new worker registrations and approve or reject them.</p>
+    <div class="worker-grid" id="pending-workers" style="padding-bottom:0"></div>
+    <p class="empty-state hidden" id="pending-empty">There are no pending worker applications.</p>
+  </section>
+
+  <section class="panel hidden" id="tab-workers">
+    <h3>All workers</h3><p>Every worker profile, with status. Delete removes the profile, its favourites and its bookings.</p>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Service</th><th>Area</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody id="all-workers-body"></tbody></table></div>
+  </section>
+
+  <section class="panel hidden" id="tab-users">
+    <h3>Users</h3><p>All registered accounts.</p>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody id="users-body"></tbody></table></div>
+  </section>
+
+  <section class="panel hidden" id="tab-bookings">
+    <h3>Bookings</h3><p>Every booking on the platform.</p>
+    <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Worker</th><th>Date</th><th>Job</th><th>Status</th></tr></thead><tbody id="bookings-body"></tbody></table></div>
+    <p class="empty-state hidden" id="bookings-empty">No bookings yet.</p>
+  </section>
+</main>
+<div class="toast-wrap" id="toast-wrap"></div>
+</body>
+</html>

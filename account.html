@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Account | Local Worker Finder</title>
+<link rel="stylesheet" href="style.css" />
+<script src="header.js" defer></script>
+<script src="account.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="logo" href="index.html"><span class="logo-mark">⌂</span>Local<span>Worker</span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="index.html">Find workers</a>
+      <a href="account.html" class="active">My Account</a>
+      <a href="admin.html" id="nav-admin" class="hidden">Admin</a>
+    </nav>
+    <div class="header-right" id="header-auth"></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="page-head">
+    <p class="eyebrow">My Account</p>
+    <h1 id="welcome-title">Your dashboard</h1>
+    <p id="account-message" aria-live="polite">Loading your account…</p>
+  </div>
+
+  <div class="grid-2">
+    <section class="panel">
+      <h3>Profile</h3><p>Your name, email and role.</p>
+      <p><b>Name:</b> <span id="profile-name">—</span><br /><b>Email:</b> <span id="profile-email">—</span><br /><b>Role:</b> <span id="profile-role">—</span></p>
+      <form id="edit-name-form">
+        <div class="field"><label for="new-name">Change name</label><input id="new-name" type="text" required minlength="2" maxlength="80" /></div>
+        <button class="btn btn-sm" type="submit">Save name</button>
+        <span class="form-msg" id="name-msg" aria-live="polite"></span>
+      </form>
+    </section>
+
+    <section class="panel hidden" id="worker-profile-panel">
+      <h3>My worker profile</h3><p id="worker-status-line">Edit the details customers see.</p>
+      <form id="worker-profile-form">
+        <div class="field"><label for="wp-service">Service</label><select id="wp-service"><option>Plumber</option><option>Electrician</option><option>Cleaner</option><option>Carpenter</option><option>Painter</option><option>AC Technician</option><option>Gardener</option></select></div>
+        <div class="field"><label for="wp-area">Area</label>
+          <select id="wp-area" required>
+            <option value="">Choose your area…</option>
+            <option>Green Park</option><option>Lajpat Nagar</option><option>South Extension</option><option>Hauz Khas</option><option>Saket</option><option>Malviya Nagar</option>
+          </select></div>
+        <div class="field">
+          <button class="btn btn-ghost btn-sm" type="button" id="wp-use-location">📍 Use my location</button>
+          <input type="hidden" id="wp-lat" /><input type="hidden" id="wp-lng" />
+          <p class="hint" id="wp-location-status">Your profile will appear near your chosen area on the map.</p>
+        </div>
+        <div class="field"><label for="wp-phone">Phone</label><input id="wp-phone" type="tel" required /></div>
+        <div class="field"><label for="wp-price">Price per visit (₹)</label><input id="wp-price" type="number" min="1" required /></div>
+        <button class="btn btn-sm" type="submit">Save worker profile</button>
+        <span class="form-msg" id="wp-msg" aria-live="polite"></span>
+      </form>
+    </section>
+
+    <section class="panel" id="worker-pending-panel" style="display:none">
+      <h3>⏳ Approval pending</h3><p>Your worker profile is waiting for admin approval. It will appear on the home page once approved. You can still edit your profile in the section above.</p>
+    </section>
+  </div>
+
+  <section class="panel hidden" id="favs-panel">
+    <h3>♥ My Favourites</h3><p>Workers you saved. Book or remove them here.</p>
+    <div class="worker-grid" id="fav-grid" style="padding-bottom:0"></div>
+    <p class="empty-state hidden" id="fav-empty">No favourites yet. <a class="link" href="index.html">Find workers →</a></p>
+  </section>
+
+  <section class="panel hidden" id="my-bookings-panel">
+    <h3>📅 My Bookings</h3><p>Your booking requests and their status.</p>
+    <div class="table-wrap"><table><thead><tr><th>Worker</th><th>Date</th><th>Job</th><th>Status</th><th></th></tr></thead><tbody id="my-bookings-body"></tbody></table></div>
+    <p class="empty-state hidden" id="my-bookings-empty">No bookings yet. <a class="link" href="index.html">Book a worker →</a></p>
+  </section>
+
+  <section class="panel hidden" id="job-requests-panel">
+    <h3>📥 Job Requests</h3><p>Bookings from customers for your profile. Accept, decline or mark complete.</p>
+    <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Date</th><th>Job</th><th>Status</th><th>Actions</th></tr></thead><tbody id="job-requests-body"></tbody></table></div>
+    <p class="empty-state hidden" id="job-requests-empty">No job requests yet.</p>
+  </section>
+
+  <p style="padding-bottom:40px"><a class="btn btn-ghost" href="index.html">← Back to workers</a></p>
+</main>
+<!-- Book modal (same booking flow as the home page) -->
+<div class="modal hidden" id="book-modal" role="dialog" aria-modal="true" aria-labelledby="book-title">
+  <div class="modal-card">
+    <h3 id="book-title">Book a worker</h3>
+    <p id="book-worker-line" style="font-size:14px"></p>
+    <form id="book-form">
+      <div class="field"><label for="book-date">Date</label><input id="book-date" type="date" required /></div>
+      <div class="field"><label for="book-desc">Describe the job</label><textarea id="book-desc" rows="3" required minlength="5" placeholder="e.g. Kitchen tap is leaking, need it fixed today."></textarea></div>
+      <p class="form-msg" id="book-message" aria-live="polite"></p>
+      <div style="display:flex;gap:10px">
+        <button class="btn" type="submit" id="book-submit" style="flex:1">Send booking request</button>
+        <button class="btn btn-ghost" type="button" id="book-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="toast-wrap" id="toast-wrap"></div>
+</body>
+</html>
