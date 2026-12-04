@@ -97,6 +97,19 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (worker_id) REFERENCES workers(id)
   );
+  CREATE TABLE IF NOT EXISTS reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    worker_id INTEGER NOT NULL,
+    customer_id INTEGER,
+    reviewer_name TEXT NOT NULL DEFAULT 'Customer',
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (worker_id) REFERENCES workers(id),
+    FOREIGN KEY (customer_id) REFERENCES users(id)
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS reviews_one_per_customer
+    ON reviews(worker_id, customer_id) WHERE customer_id IS NOT NULL;
   CREATE TABLE IF NOT EXISTS bookings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     customer_id INTEGER NOT NULL,
@@ -116,6 +129,10 @@ if (!workerColumns.includes("status")) db.exec("ALTER TABLE workers ADD COLUMN s
 if (!workerColumns.includes("user_id")) db.exec("ALTER TABLE workers ADD COLUMN user_id INTEGER");
 if (!workerColumns.includes("lat")) db.exec("ALTER TABLE workers ADD COLUMN lat REAL");
 if (!workerColumns.includes("lng")) db.exec("ALTER TABLE workers ADD COLUMN lng REAL");
+if (!workerColumns.includes("experience_years")) db.exec("ALTER TABLE workers ADD COLUMN experience_years INTEGER");
+if (!workerColumns.includes("description")) db.exec("ALTER TABLE workers ADD COLUMN description TEXT NOT NULL DEFAULT ''");
+const bookingColumns = db.prepare("PRAGMA table_info(bookings)").all().map((c) => c.name);
+if (!bookingColumns.includes("updated_at")) db.exec("ALTER TABLE bookings ADD COLUMN updated_at TEXT");
 // Backfill coordinates for workers created before lat/lng existed.
 for (const row of db.prepare("SELECT id, area FROM workers WHERE lat IS NULL OR lng IS NULL").all()) {
   const c = areaCoords(row.area);
@@ -138,6 +155,50 @@ if (workerCount.count === 0) {
     { name: "Sunita Yadav", service: "Gardener", area: "Green Park", phone: "+911234567897", price: 280, rating: 4.9, reviews: 39, emoji: "🌿", distance: "1.8 km away", background: "#dcfce7", lat: 28.559, lng: 77.209 }
   ];
   db.transaction((items) => { for (const w of items) addWorker.run(w); })(sampleWorkers);
+}
+
+// Demo profile details + demo reviews, seeded after demo accounts so the
+// Demo Electrician profile exists too. Labelled demo data in README.
+function seedDemoProfilesAndReviews() {
+const DEMO_PROFILES = {
+  "Ravi Kumar": [9, "Leak repairs, tap and pipe fitting, bathroom plumbing and water-motor issues."],
+  "Anita Sharma": [8, "Home wiring, switchboards, fans, lights and fault finding done safely."],
+  "Mohammed Ali": [6, "Deep home cleaning, kitchen and bathroom cleaning, and move-in cleaning."],
+  "Suresh Patel": [12, "Furniture repair, doors, wardrobes and custom woodwork."],
+  "Priya Das": [7, "Interior painting, wall putty, texture finishes and colour advice."],
+  "Imran Khan": [5, "General plumbing, blockages, fittings and emergency leak repair."],
+  "Rajesh Verma": [10, "AC service, gas refill, installation and cooling problems."],
+  "Sunita Yadav": [6, "Garden care, pruning, planting and balcony garden setup."],
+  "Demo Electrician": [8, "Demo profile: home electrical repair, wiring and installations in Saket."]
+};
+for (const [name, [years, desc]] of Object.entries(DEMO_PROFILES)) {
+  db.prepare("UPDATE workers SET experience_years = COALESCE(experience_years, ?), description = CASE WHEN description = '' THEN ? ELSE description END WHERE name = ?")
+    .run(years, desc, name);
+}
+// Seed demo reviews once, so card ratings are real averages from the reviews table.
+// These are demo reviews (customer_id NULL, reviewer names marked demo) — see README.
+if (db.prepare("SELECT COUNT(*) AS c FROM reviews").get().c === 0) {
+  const demoReviews = {
+    "Ravi Kumar": [[5, "Fixed our kitchen leak the same day. Very neat work."], [5, "Honest price and quick service."], [4, "Good work, arrived a little late."]],
+    "Anita Sharma": [[5, "Sorted a wiring fault safely and explained everything."], [5, "Very professional."], [4, "Good service, fair price."]],
+    "Mohammed Ali": [[5, "Home was spotless after the deep clean."], [5, "Polite and thorough."]],
+    "Suresh Patel": [[5, "Wardrobe repair looks as good as new."], [4, "Skilled carpenter, took a bit longer than quoted."]],
+    "Priya Das": [[5, "Beautiful painting, clean edges."], [5, "Helped us choose colours."]],
+    "Imran Khan": [[4, "Fixed the blockage quickly."], [5, "Reasonable price, good work."]],
+    "Rajesh Verma": [[5, "AC cooling like new after service."], [4, "Good service, clear pricing."]],
+    "Sunita Yadav": [[5, "Our balcony garden looks lovely now."], [5, "Knows plants very well."]],
+    "Demo Electrician": [[5, "Demo review: fan and lights fixed in one visit."], [4, "Demo review: good, tidy work."]]
+  };
+  const ins = db.prepare("INSERT INTO reviews (worker_id, customer_id, reviewer_name, rating, comment) VALUES (?, NULL, ?, ?, ?)");
+  const names = ["Demo neighbour (demo)", "Demo customer (demo)", "Demo resident (demo)"];
+  db.transaction(() => {
+    for (const [name, list] of Object.entries(demoReviews)) {
+      const w = db.prepare("SELECT id FROM workers WHERE name = ?").get(name);
+      if (!w) continue;
+      list.forEach(([rating, comment], i) => ins.run(w.id, names[i % names.length], rating, comment));
+    }
+  })();
+}
 }
 
 // --- Seed demo accounts on FIRST run only, if users table is empty ---
@@ -253,22 +314,31 @@ app.post("/api/logout", requireLogin, (req, res) => {
 // Known areas with coordinates (for the area list and the map).
 app.get("/api/areas", (req, res) => res.json(AREAS));
 
+// Worker rows with live review aggregates (avg_rating / review_count from reviews table).
+const WORKER_SELECT = `SELECT w.id, w.name, w.service, w.area, w.phone, w.price, w.rating, w.reviews, w.emoji,
+  w.distance, w.background, w.lat, w.lng, w.experience_years, w.description,
+  CASE WHEN COUNT(r.id) = 0 THEN NULL ELSE ROUND(AVG(r.rating), 1) END AS avg_rating,
+  COUNT(r.id) AS review_count
+  FROM workers w LEFT JOIN reviews r ON r.worker_id = w.id`;
+
 // Workers — server-side filtering / sorting
 app.get("/api/workers", (req, res) => {
-  const { q, service, area, sort, minPrice, maxPrice, lat, lng } = req.query;
-  const where = ["status = 'approved'"];
+  const { q, service, area, sort, minPrice, maxPrice, minRating, lat, lng } = req.query;
+  const where = ["w.status = 'approved'"];
   const params = [];
-  if (service && service !== "All") { where.push("service = ?"); params.push(String(service)); }
-  if (area) { where.push("area LIKE ?"); params.push(`%${String(area)}%`); }
-  if (q) { where.push("(name LIKE ? OR service LIKE ? OR area LIKE ?)"); const t = `%${String(q)}%`; params.push(t, t, t); }
-  if (minPrice !== undefined && minPrice !== "" && Number.isFinite(Number(minPrice))) { where.push("price >= ?"); params.push(Number(minPrice)); }
-  if (maxPrice !== undefined && maxPrice !== "" && Number.isFinite(Number(maxPrice))) { where.push("price <= ?"); params.push(Number(maxPrice)); }
-  let order = "rating DESC, reviews DESC";
-  if (sort === "price") order = "price ASC";
-  else if (sort === "rating") order = "rating DESC, reviews DESC";
-  else if (sort === "recommended") order = "rating DESC, reviews DESC";
-  let workers = db.prepare(`SELECT id, name, service, area, phone, price, rating, reviews, emoji, distance, background, lat, lng
-    FROM workers WHERE ${where.join(" AND ")} ORDER BY ${order}`).all(...params);
+  if (service && service !== "All") { where.push("w.service = ?"); params.push(String(service)); }
+  if (area) { where.push("w.area LIKE ?"); params.push(`%${String(area)}%`); }
+  if (q) { where.push("(w.name LIKE ? OR w.service LIKE ? OR w.area LIKE ?)"); const t = `%${String(q)}%`; params.push(t, t, t); }
+  if (minPrice !== undefined && minPrice !== "" && Number.isFinite(Number(minPrice))) { where.push("w.price >= ?"); params.push(Number(minPrice)); }
+  if (maxPrice !== undefined && maxPrice !== "" && Number.isFinite(Number(maxPrice))) { where.push("w.price <= ?"); params.push(Number(maxPrice)); }
+  let order = "avg_rating DESC, review_count DESC";
+  if (sort === "price" || sort === "price-asc") order = "w.price ASC";
+  else if (sort === "price-desc") order = "w.price DESC";
+  else if (sort === "rating") order = "avg_rating DESC, review_count DESC";
+  else if (sort === "recommended") order = "avg_rating DESC, review_count DESC";
+  const having = (minRating !== undefined && minRating !== "" && Number.isFinite(Number(minRating)) && Number(minRating) > 0)
+    ? " HAVING avg_rating >= " + Number(minRating) : "";
+  let workers = db.prepare(`${WORKER_SELECT} WHERE ${where.join(" AND ")} GROUP BY w.id${having} ORDER BY ${order}`).all(...params);
   const hasLoc = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
   const centre = hasLoc ? { lat: Number(lat), lng: Number(lng) } : DELHI_CENTRE;
   workers = withDistance(workers, centre.lat, centre.lng);
@@ -276,7 +346,7 @@ app.get("/api/workers", (req, res) => {
   res.json(workers);
 });
 app.get("/api/workers/:id", (req, res) => {
-  const w = db.prepare("SELECT id, name, service, area, phone, price, rating, reviews, emoji, distance, background, lat, lng FROM workers WHERE id = ? AND status = 'approved'").get(Number(req.params.id));
+  const w = db.prepare(`${WORKER_SELECT} WHERE w.id = ? AND w.status = 'approved' GROUP BY w.id`).get(Number(req.params.id));
   if (!w) return res.status(404).json({ error: "Worker not found." });
   const { lat, lng } = req.query;
   if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
@@ -285,14 +355,50 @@ app.get("/api/workers/:id", (req, res) => {
   res.json(w);
 });
 
+// Reviews & ratings (v5)
+app.get("/api/workers/:id/reviews", (req, res) => {
+  const worker = db.prepare("SELECT id FROM workers WHERE id = ? AND status = 'approved'").get(Number(req.params.id));
+  if (!worker) return res.status(404).json({ error: "Worker not found." });
+  const rows = db.prepare(`SELECT r.id, r.worker_id, r.customer_id, r.reviewer_name, r.rating, r.comment, r.created_at,
+      u.name AS customer_name
+    FROM reviews r LEFT JOIN users u ON u.id = r.customer_id
+    WHERE r.worker_id = ? ORDER BY r.id DESC`).all(worker.id);
+  const agg = db.prepare("SELECT COUNT(*) AS c, AVG(rating) AS a FROM reviews WHERE worker_id = ?").get(worker.id);
+  res.json({
+    worker_id: worker.id,
+    avg_rating: agg.c ? Math.round(agg.a * 10) / 10 : null,
+    review_count: agg.c,
+    reviews: rows.map((r) => ({ ...r, reviewer_name: r.customer_name || r.reviewer_name }))
+  });
+});
+app.post("/api/workers/:id/reviews", requireRole("customer"), (req, res) => {
+  const workerId = Number(req.params.id);
+  const worker = db.prepare("SELECT id FROM workers WHERE id = ? AND status = 'approved'").get(workerId);
+  if (!worker) return res.status(404).json({ error: "Worker not found." });
+  const rating = Number(req.body?.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: "Choose a rating from 1 to 5 stars." });
+  const comment = String(req.body?.comment || "").trim();
+  if (comment.length > 500) return res.status(400).json({ error: "Comment must be 500 characters or less." });
+  // One review per customer per worker: re-reviewing updates the existing review.
+  db.prepare(`INSERT INTO reviews (worker_id, customer_id, reviewer_name, rating, comment)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(worker_id, customer_id) WHERE customer_id IS NOT NULL
+    DO UPDATE SET rating = excluded.rating, comment = excluded.comment, reviewer_name = excluded.reviewer_name, created_at = CURRENT_TIMESTAMP`)
+    .run(workerId, req.session.user.id, req.session.user.name, rating, comment);
+  const agg = db.prepare("SELECT COUNT(*) AS c, AVG(rating) AS a FROM reviews WHERE worker_id = ?").get(workerId);
+  res.status(201).json({ message: "Review saved. Thank you!", avg_rating: Math.round(agg.a * 10) / 10, review_count: agg.c });
+});
+
 // Favorites
 app.get("/api/favorites", requireRole("customer"), (req, res) => {
   const rows = db.prepare("SELECT worker_id FROM favorites WHERE user_id = ?").all(req.session.user.id);
   res.json(rows.map((r) => r.worker_id));
 });
 app.get("/api/favorites/details", requireRole("customer"), (req, res) => {
-  const rows = db.prepare(`SELECT w.id, w.name, w.service, w.area, w.phone, w.price, w.rating, w.reviews, w.emoji, w.distance, w.background, w.lat, w.lng
-    FROM favorites f JOIN workers w ON w.id = f.worker_id WHERE f.user_id = ? AND w.status = 'approved' ORDER BY f.created_at DESC`).all(req.session.user.id);
+  const rows = db.prepare(`SELECT w.id, w.name, w.service, w.area, w.phone, w.price, w.rating, w.reviews, w.emoji, w.distance, w.background, w.lat, w.lng, w.experience_years, w.description,
+      CASE WHEN COUNT(r.id) = 0 THEN NULL ELSE ROUND(AVG(r.rating), 1) END AS avg_rating, COUNT(r.id) AS review_count
+    FROM favorites f JOIN workers w ON w.id = f.worker_id LEFT JOIN reviews r ON r.worker_id = w.id
+    WHERE f.user_id = ? AND w.status = 'approved' GROUP BY w.id ORDER BY f.created_at DESC`).all(req.session.user.id);
   res.json(rows);
 });
 app.post("/api/favorites/:workerId", requireRole("customer"), (req, res) => {
@@ -325,11 +431,11 @@ app.get("/api/bookings", requireLogin, (req, res) => {
   const user = req.session.user;
   let bookings = [];
   if (user.role === "customer") {
-    bookings = db.prepare(`SELECT b.*, w.name AS worker_name, w.service FROM bookings b LEFT JOIN workers w ON w.id = b.worker_id WHERE b.customer_id = ? ORDER BY b.id DESC`).all(user.id);
+    bookings = db.prepare(`SELECT b.*, w.name AS worker_name, w.service, w.price AS worker_price, w.area AS worker_area FROM bookings b LEFT JOIN workers w ON w.id = b.worker_id WHERE b.customer_id = ? ORDER BY b.id DESC`).all(user.id);
   } else if (user.role === "worker") {
     bookings = db.prepare(`SELECT b.*, u.name AS customer_name, u.email AS customer_email, w.service FROM bookings b LEFT JOIN workers w ON w.id = b.worker_id JOIN users u ON u.id = b.customer_id WHERE w.user_id = ? ORDER BY b.id DESC`).all(user.id);
   } else if (user.role === "admin") {
-    bookings = db.prepare(`SELECT b.*, u.name AS customer_name, w.name AS worker_name, w.service FROM bookings b LEFT JOIN workers w ON w.id = b.worker_id LEFT JOIN users u ON u.id = b.customer_id ORDER BY b.id DESC`).all();
+    bookings = db.prepare(`SELECT b.*, u.name AS customer_name, w.name AS worker_name, w.service, w.price AS worker_price, w.area AS worker_area FROM bookings b LEFT JOIN workers w ON w.id = b.worker_id LEFT JOIN users u ON u.id = b.customer_id ORDER BY b.id DESC`).all();
   }
   res.json(bookings);
 });
@@ -349,13 +455,15 @@ app.patch("/api/bookings/:id", requireLogin, (req, res) => {
   } else {
     return res.status(403).json({ error: "Admins cannot change booking status here." });
   }
-  db.prepare("UPDATE bookings SET status = ? WHERE id = ?").run(status, id);
+  db.prepare("UPDATE bookings SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(status, id);
   res.json({ message: `Booking ${status}.` });
 });
 
 // Worker profile (own)
 app.get("/api/worker/profile", requireRole("worker"), (req, res) => {
-  const w = db.prepare("SELECT id, name, service, area, phone, price, rating, reviews, emoji, distance, background, status, lat, lng FROM workers WHERE user_id = ?").get(req.session.user.id);
+  const w = db.prepare(`SELECT w.id, w.name, w.service, w.area, w.phone, w.price, w.rating, w.reviews, w.emoji, w.distance, w.background, w.status, w.lat, w.lng, w.experience_years, w.description,
+      CASE WHEN COUNT(r.id) = 0 THEN NULL ELSE ROUND(AVG(r.rating), 1) END AS avg_rating, COUNT(r.id) AS review_count
+    FROM workers w LEFT JOIN reviews r ON r.worker_id = w.id WHERE w.user_id = ? GROUP BY w.id`).get(req.session.user.id);
   if (!w) return res.status(404).json({ error: "No worker profile found." });
   res.json(w);
 });
@@ -389,7 +497,8 @@ app.get("/api/admin/stats", requireRole("admin"), (req, res) => {
     pendingWorkers: one("SELECT COUNT(*) AS count FROM workers WHERE status = 'pending'"),
     totalWorkers: one("SELECT COUNT(*) AS count FROM workers"),
     bookings: one("SELECT COUNT(*) AS count FROM bookings"),
-    pendingBookings: one("SELECT COUNT(*) AS count FROM bookings WHERE status = 'requested'")
+    pendingBookings: one("SELECT COUNT(*) AS count FROM bookings WHERE status = 'requested'"),
+    reviews: one("SELECT COUNT(*) AS count FROM reviews")
   });
 });
 app.get("/api/admin/workers", requireRole("admin"), (req, res) => {
@@ -399,7 +508,7 @@ app.get("/api/admin/users", requireRole("admin"), (req, res) => {
   res.json(db.prepare("SELECT id, name, email, role, created_at FROM users ORDER BY id DESC").all());
 });
 app.get("/api/admin/bookings", requireRole("admin"), (req, res) => {
-  res.json(db.prepare(`SELECT b.*, u.name AS customer_name, w.name AS worker_name, w.service FROM bookings b LEFT JOIN workers w ON w.id = b.worker_id LEFT JOIN users u ON u.id = b.customer_id ORDER BY b.id DESC`).all());
+  res.json(db.prepare(`SELECT b.*, u.name AS customer_name, w.name AS worker_name, w.service, w.price AS worker_price, w.area AS worker_area FROM bookings b LEFT JOIN workers w ON w.id = b.worker_id LEFT JOIN users u ON u.id = b.customer_id ORDER BY b.id DESC`).all());
 });
 app.patch("/api/admin/workers/:id", requireRole("admin"), (req, res) => {
   const { status } = req.body || {};
@@ -416,6 +525,7 @@ app.delete("/api/admin/workers/:id", requireRole("admin"), (req, res) => {
     db.prepare("DELETE FROM favorites WHERE worker_id = ?").run(id);
     // Delete the worker's bookings too, so no booking is left pointing at a deleted worker.
     db.prepare("DELETE FROM bookings WHERE worker_id = ?").run(id);
+    db.prepare("DELETE FROM reviews WHERE worker_id = ?").run(id);
     db.prepare("DELETE FROM workers WHERE id = ?").run(id);
   })();
   res.json({ message: "Worker deleted, along with their favourites and bookings." });
@@ -436,6 +546,7 @@ app.get("/admin.html", (req, res) => { if (req.session?.user?.role !== "admin") 
 app.use(express.static(projectFolder));
 
 seedDemoAccounts()
+  .then(() => seedDemoProfilesAndReviews())
   .then(() => createAdminFromEnvironment())
   .then(() => { app.listen(PORT, "0.0.0.0", () => console.log(`Local Worker Finder is running at http://localhost:${PORT}`)); })
   .catch((error) => { console.error("Could not start server:", error); process.exit(1); });
