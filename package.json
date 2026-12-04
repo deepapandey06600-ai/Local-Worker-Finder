@@ -6,7 +6,7 @@
     "express": "^5.3.0",
     "express-session": "^1.19.0"
   },
-  "description": "Local Worker Finder — find trusted local workers, book jobs, save favourites, find them on a map. Premium edition v4.",
+  "description": "Local Worker Finder \u2014 find trusted local workers, read reviews, book jobs, save favourites, find them on a map. Premium edition v5.",
   "engines": {
     "node": ">=18 <25"
   },
@@ -25,5 +25,5 @@
     "test": "node --test tests/smoke.test.js"
   },
   "type": "commonjs",
-  "version": "4.0.0"
+  "version": "5.0.0"
 }

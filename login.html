@@ -4,7 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Log in | Local Worker Finder</title>
+<script>try{var t=localStorage.getItem("lwf-theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css" />
+<script src="theme.js" defer></script>
 <script src="login.js" defer></script>
 </head>
 <body>
@@ -24,6 +26,7 @@
   </section>
 
   <section class="auth-form-wrap">
+    <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Dark</span></button>
     <div class="auth-card">
       <p class="eyebrow">Log in</p>
       <h2>Log in to your account</h2>

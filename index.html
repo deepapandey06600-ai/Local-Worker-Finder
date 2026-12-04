@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="description" content="Find trusted local workers — plumbers, electricians, cleaners, carpenters and more — and book them in minutes." />
 <title>Local Worker Finder — Find trusted local help</title>
+<script>try{var t=localStorage.getItem("lwf-theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css" />
+<script src="theme.js" defer></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="header.js" defer></script>
@@ -21,6 +23,7 @@
       <a href="account.html" id="nav-account" class="hidden">My Account</a>
       <a href="admin.html" id="nav-admin" class="hidden">Admin</a>
     </nav>
+    <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Dark</span></button>
     <div class="header-right" id="header-auth"><a class="btn btn-ghost btn-sm" href="login.html">Log in</a></div>
   </div>
 </header>
@@ -34,7 +37,7 @@
         <p class="lead">Trusted local professionals for the jobs that make a house a home — verified, rated by neighbours, and bookable in minutes.</p>
         <form class="search-card" id="search-form">
           <input id="search-input" type="search" placeholder="Search a service, like plumber" aria-label="Search by service" />
-          <input id="location-input" type="text" list="area-list" placeholder="Area, like Saket" aria-label="Search by area" />
+          <select id="location-input" aria-label="Filter by area"><option value="">All areas</option></select>
           <datalist id="area-list"></datalist>
           <button class="btn" type="submit">Find a worker</button>
         </form>
@@ -51,14 +54,14 @@
         </p>
         <div class="hero-stats">
           <div><b id="hero-worker-count">—</b><span>Verified workers</span></div>
+          <div><b id="hero-area-count">—</b><span>Areas covered</span></div>
           <div><b id="hero-avg-rating">—</b><span>Average rating</span></div>
-          <div><b>Same day</b><span>Booking</span></div>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="hero-circle">🧑🏽‍🔧</div>
-        <div class="float-card fc-1">★ 4.9 · Ravi Kumar<small>Plumber · Green Park</small></div>
-        <div class="float-card fc-2">✓ Booking confirmed<small>Today · Electrician in Saket</small></div>
+        <div class="float-card fc-1">★ Rated by neighbours<small>Real reviews on every profile</small></div>
+        <div class="float-card fc-2">✓ Book in minutes<small>Track status in My Account</small></div>
       </div>
     </div>
   </section>
@@ -66,14 +69,14 @@
   <section class="section" aria-labelledby="categories-title">
     <div class="section-head"><div><p class="eyebrow">What do you need?</p><h2 id="categories-title">Browse by service</h2></div></div>
     <div class="category-list" id="category-list">
-      <button class="category-card active" type="button" data-category="All"><span class="ico">✨</span>All services</button>
-      <button class="category-card" type="button" data-category="Plumber"><span class="ico">🔧</span>Plumbers</button>
-      <button class="category-card" type="button" data-category="Electrician"><span class="ico">💡</span>Electricians</button>
-      <button class="category-card" type="button" data-category="Cleaner"><span class="ico">🧹</span>Cleaners</button>
-      <button class="category-card" type="button" data-category="Carpenter"><span class="ico">🪚</span>Carpenters</button>
-      <button class="category-card" type="button" data-category="Painter"><span class="ico">🖌️</span>Painters</button>
-      <button class="category-card" type="button" data-category="AC Technician"><span class="ico">❄️</span>AC Technicians</button>
-      <button class="category-card" type="button" data-category="Gardener"><span class="ico">🌿</span>Gardeners</button>
+      <button class="category-card active" type="button" data-category="All"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></span>All services</button>
+      <button class="category-card" type="button" data-category="Plumber"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5L11.7 9.3z"/></svg></span>Plumbers</button>
+      <button class="category-card" type="button" data-category="Electrician"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span>Electricians</button>
+      <button class="category-card" type="button" data-category="Cleaner"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M5 21h14M7 21c0-4 2-6 5-6s5 2 5 6M9 10h6l-1 5H10z"/></svg></span>Cleaners</button>
+      <button class="category-card" type="button" data-category="Carpenter"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21H3z"/><path d="M13 7l4 4"/></svg></span>Carpenters</button>
+      <button class="category-card" type="button" data-category="Painter"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="14" height="6" rx="1"/><path d="M17 6h3v5h-8v3"/><rect x="10" y="14" width="4" height="7" rx="1"/></svg></span>Painters</button>
+      <button class="category-card" type="button" data-category="AC Technician"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2 3M12 2l2 3M12 22l-2-3M12 22l2-3"/></svg></span>AC Technicians</button>
+      <button class="category-card" type="button" data-category="Gardener"><span class="ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V12"/><path d="M12 12C12 7 8 4 3 4c0 5 3 8 9 8z"/><path d="M12 10c0-4 3-7 8-7 0 5-3 7-8 7z"/></svg></span>Gardeners</button>
     </div>
 
     <div class="filters">
@@ -81,12 +84,25 @@
         <select id="sort-select">
           <option value="recommended">Recommended</option>
           <option value="rating">Highest rated</option>
-          <option value="price">Lowest price</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
           <option value="distance">Nearest first</option>
         </select>
       </label>
-      <input id="min-price" type="number" min="0" placeholder="Min ₹" style="width:110px" aria-label="Minimum price" />
-      <input id="max-price" type="number" min="0" placeholder="Max ₹" style="width:110px" aria-label="Maximum price" />
+      <label class="filter-field">Area
+        <select id="area-filter" aria-label="Filter by area"><option value="">All areas</option></select>
+      </label>
+      <label class="filter-field">Min rating
+        <select id="min-rating" aria-label="Minimum rating">
+          <option value="">Any rating</option><option value="4">4.0 &amp; above</option>
+          <option value="4.5">4.5 &amp; above</option><option value="4.8">4.8 &amp; above</option>
+        </select>
+      </label>
+      <label class="filter-field price-range">Max price <output id="max-price-output" for="max-price-range">Any</output>
+        <input id="max-price-range" type="range" min="200" max="1000" step="50" value="1000" aria-label="Maximum price" />
+      </label>
+      <input id="min-price" type="number" min="0" placeholder="Min ₹" style="width:100px" aria-label="Minimum price" />
+      <input id="max-price" type="number" min="0" placeholder="Max ₹" style="width:100px" aria-label="Maximum price" />
       <button class="fav-toggle" type="button" id="fav-only-btn" aria-pressed="false">♥ Favourites only</button>
       <button class="btn btn-ghost btn-sm" type="button" id="clear-filters">Clear filters</button>
     </div>
@@ -130,7 +146,7 @@
 <footer class="footer"><div class="wrap footer-inner">
   <a class="logo" href="index.html"><span class="logo-mark">⌂</span>Local<span>Worker</span></a>
   <p>Built for stronger local communities.</p>
-  <p>© <span id="year"></span> Local Worker Finder · v4.0.0 · <a class="link" href="login.html">Log in</a> · <a class="link" href="register.html">Create account</a></p>
+  <p>© <span id="year"></span> Local Worker Finder · v5.0.0 · <a class="link" href="login.html">Log in</a> · <a class="link" href="register.html">Create account</a></p>
 </div></footer>
 
 <!-- Book modal -->
@@ -147,6 +163,13 @@
         <button class="btn btn-ghost" type="button" id="book-cancel">Cancel</button>
       </div>
     </form>
+  </div>
+</div>
+<!-- Worker profile modal (v5) -->
+<div class="modal hidden" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-name">
+  <div class="modal-card profile-card">
+    <button class="modal-close" type="button" id="profile-close" aria-label="Close profile">×</button>
+    <div id="profile-content"><p>Loading profile…</p></div>
   </div>
 </div>
 <div class="toast-wrap" id="toast-wrap"></div>

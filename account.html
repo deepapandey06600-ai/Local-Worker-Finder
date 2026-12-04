@@ -4,7 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>My Account | Local Worker Finder</title>
+<script>try{var t=localStorage.getItem("lwf-theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css" />
+<script src="theme.js" defer></script>
 <script src="header.js" defer></script>
 <script src="account.js" defer></script>
 </head>
@@ -17,6 +19,7 @@
       <a href="account.html" class="active">My Account</a>
       <a href="admin.html" id="nav-admin" class="hidden">Admin</a>
     </nav>
+    <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Dark</span></button>
     <div class="header-right" id="header-auth"></div>
   </div>
 </header>
@@ -71,7 +74,7 @@
   </section>
 
   <section class="panel hidden" id="my-bookings-panel">
-    <h3>📅 My Bookings</h3><p>Your booking requests and their status.</p>
+    <h3>📅 My Bookings</h3><p>Your booking requests, status timeline, and Book again for finished jobs.</p>
     <div class="table-wrap"><table><thead><tr><th>Worker</th><th>Date</th><th>Job</th><th>Status</th><th></th></tr></thead><tbody id="my-bookings-body"></tbody></table></div>
     <p class="empty-state hidden" id="my-bookings-empty">No bookings yet. <a class="link" href="index.html">Book a worker →</a></p>
   </section>

@@ -1,14 +1,44 @@
-# Local Worker Finder — Premium Edition v4
+# Local Worker Finder — Premium Edition v5
 
 Find trusted local workers — plumbers, electricians, cleaners, carpenters,
 painters, AC technicians and gardeners — see them on a map, and book them
 in minutes.
 
+## What's new in v5
+
+- **Reviews & ratings** — customers rate workers 1–5 stars with an
+  optional comment (one review per customer per worker; re-reviewing
+  updates it). Card and profile ratings are real averages computed
+  live from the `reviews` table (`avg_rating` / `review_count`).
+  A few **demo reviews** are seeded for the sample workers so ratings
+  are real from the database on first run — they are labelled
+  "(demo)" in the reviewer name. Sample workers/phones remain demo data.
+- **Worker profile view** — tap a worker's name/photo or "View
+  profile" for experience, description, price, distance, phone,
+  reviews, favourite, Book and write-a-review, all working.
+- **Better search & filters** — live text search, service chips,
+  area filter, max-price slider, minimum-rating filter, and sort by
+  distance / rating / price low→high / price high→low, with a result
+  count and a Clear filters button that resets everything.
+- **Dark mode** — header toggle on every page (home, login, register,
+  account, admin), saved in `localStorage`, following your system
+  theme on first visit.
+- **Booking timeline + Book again** — My Bookings shows
+  requested → accepted → completed (or declined/cancelled) with
+  dates, and finished bookings have a Book again button that opens
+  the booking form prefilled with that worker and job.
+- **Premium UI** — gradient-mesh hero with glass search bar,
+  animated live counters (workers / areas / average rating),
+  SVG service icons, skeleton loading, hover-lift cards, toasts.
+- `.node-version` is now **22** (Node 20 segfaulted on Render's free
+  tier with better-sqlite3; the live service also sets
+  `NODE_VERSION=22`).
+
 ## What's new in v4
 
 Production-ready for free hosting on Render: `trust proxy` + secure
 session cookies behind a proxy, security headers, `0.0.0.0` binding,
-`render.yaml` (free plan), `Procfile`, `.node-version` (Node 20) and a
+`render.yaml` (free plan), `Procfile`, `.node-version` and a
 step-by-step guide in `DEPLOY.md`. All v3 features (login, map/lat-lng,
 favourites, bookings, admin) still work exactly as before.
 

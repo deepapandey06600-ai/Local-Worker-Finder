@@ -48,7 +48,7 @@ GitHub stores your code. Render reads the code from GitHub.
 cd local-worker-finder
 git init
 git add .
-git commit -m "Local Worker Finder v4"
+git commit -m "Local Worker Finder v5"
 git branch -M main
 git remote add origin https://github.com/YOUR-USERNAME/local-worker-finder.git
 git push -u origin main
@@ -171,9 +171,13 @@ automatically. You do not need to create a new service.
   site with `https://` (not `http://`). In production the login
   cookie is Secure, so it only works over HTTPS — Render gives you
   HTTPS automatically.
-- **"Build failed":** check that `package.json`, `render.yaml` and
-  `Procfile` are all in the repository, and that the Node version is
-  20 (see `.node-version`).
+- **"Build failed" / deploy crashes (segfault, status 139):** check
+  that `package.json`, `render.yaml` and `Procfile` are all in the
+  repository, and that the Node version is **22** — `.node-version`
+  says 22, and the live Render service also sets the
+  `NODE_VERSION=22` environment variable. Node 20 crashed on
+  Render's free tier with better-sqlite3, so keep Node 22 if you
+  ever recreate the service.
 - **My admin / demo login does not work:** the demo accounts are
   created only on the very first run, when the users table is empty.
   If you set `ADMIN_EMAIL` / `ADMIN_PASSWORD` after the first deploy,

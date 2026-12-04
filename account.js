@@ -42,7 +42,7 @@ async function loadFavs() {
     grid.innerHTML = favs.map((w) =>
       '<article class="worker-card"><div class="worker-photo" style="--photo-bg:' + escapeHtml(w.background || "#e7f0e5") + '"><span>' + escapeHtml(w.emoji || "🧑‍🔧") + '</span><span class="verified">✓ Verified</span></div>' +
       '<div class="worker-info"><h3 class="worker-name">' + escapeHtml(w.name) + '</h3><p class="worker-role">' + escapeHtml(w.service) + " · " + escapeHtml(w.area) + '</p>' +
-      '<p>★ ' + Number(w.rating).toFixed(1) + " · ₹" + Number(w.price) + " / visit</p>" +
+      '<p>' + (w.avg_rating == null ? "No reviews yet" : "★ " + Number(w.avg_rating).toFixed(1) + " (" + (Number(w.review_count) || 0) + ")") + " · ₹" + Number(w.price) + " / visit</p>" +
       '<div class="card-actions"><button class="btn" type="button" data-book-fav="' + Number(w.id) + '" data-name="' + escapeHtml(w.name) + '" data-service="' + escapeHtml(w.service) + '" data-price="' + Number(w.price) + '">Book</button>' +
       '<button class="btn btn-danger" type="button" data-remove-fav="' + Number(w.id) + '">Remove</button></div></div></article>').join("");
     grid.querySelectorAll("[data-book-fav]").forEach((b) => b.addEventListener("click", () => openBook(b)));
@@ -53,21 +53,47 @@ async function loadFavs() {
     }));
   } catch (e) { grid.innerHTML = "<p>" + escapeHtml(e.message) + "</p>"; }
 }
+function bookingTimeline(b) {
+  const created = String(b.created_at || "").slice(0, 10);
+  const updated = String(b.updated_at || "").slice(0, 10);
+  const steps = [{ key: "requested", label: "Requested", date: created }];
+  if (b.status === "accepted" || b.status === "completed") steps.push({ key: "accepted", label: "Accepted", date: b.status === "accepted" ? updated : "" });
+  if (b.status === "completed") steps.push({ key: "completed", label: "Completed", date: updated });
+  if (b.status === "declined") steps.push({ key: "declined", label: "Declined", date: updated });
+  if (b.status === "cancelled") steps.push({ key: "cancelled", label: "Cancelled", date: updated });
+  if (b.status === "requested") steps.push({ key: "waiting", label: "Waiting for worker", date: "" });
+  if (b.status === "accepted") steps.push({ key: "visit", label: "Visit on " + b.requested_date, date: "" });
+  return '<ol class="timeline">' + steps.map((st, i) =>
+    '<li class="timeline-step' + (i === steps.length - 1 ? " current" : " done") + '">' +
+    '<span class="timeline-dot" aria-hidden="true"></span><span><b>' + escapeHtml(st.label) + "</b>" +
+    (st.date ? '<br /><span class="timeline-date">' + escapeHtml(st.date) + "</span>" : "") + "</span></li>").join("") + "</ol>";
+}
 async function loadMyBookings() {
   const body = document.getElementById("my-bookings-body");
   try {
     const bookings = await api("/api/bookings");
     document.getElementById("my-bookings-empty").classList.toggle("hidden", bookings.length > 0);
-    body.innerHTML = bookings.map((b) =>
-      "<tr><td><b>" + escapeHtml(b.worker_name || "Worker") + "</b><br /><span style='color:var(--muted)'>" + escapeHtml(b.service || "") + "</span></td>" +
-      "<td>" + escapeHtml(b.requested_date) + "</td><td>" + escapeHtml(b.description) + "</td><td>" + pill(b.status) + "</td>" +
-      "<td>" + (["requested", "accepted"].includes(b.status) ? '<button class="btn btn-danger btn-sm" type="button" data-cancel="' + Number(b.id) + '">Cancel</button>' : "") + "</td></tr>").join("");
+    body.innerHTML = bookings.map((b) => {
+      let actions = "";
+      if (["requested", "accepted"].includes(b.status)) {
+        actions = '<button class="btn btn-danger btn-sm" type="button" data-cancel="' + Number(b.id) + '">Cancel</button>';
+      }
+      if (["completed", "cancelled", "declined"].includes(b.status) && b.worker_id) {
+        actions += ' <button class="btn btn-sm" type="button" data-book-again="' + Number(b.worker_id) +
+          '" data-name="' + escapeHtml(b.worker_name || "Worker") + '" data-service="' + escapeHtml(b.service || "") +
+          '" data-price="' + Number(b.worker_price || 0) + '" data-desc="' + escapeHtml(b.description || "") + '">Book again</button>';
+      }
+      return "<tr><td><b>" + escapeHtml(b.worker_name || "Worker") + "</b><br /><span style='color:var(--muted)'>" + escapeHtml(b.service || "") + "</span></td>" +
+        "<td>" + escapeHtml(b.requested_date) + "</td><td>" + escapeHtml(b.description) + bookingTimeline(b) + "</td><td>" + pill(b.status) + "</td>" +
+        "<td>" + actions + "</td></tr>";
+    }).join("");
     body.querySelectorAll("[data-cancel]").forEach((btn) => btn.addEventListener("click", async () => {
       if (!confirm("Cancel this booking?")) return;
       btn.disabled = true;
       try { await api("/api/bookings/" + btn.dataset.cancel, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "cancelled" }) }); showToast("Booking cancelled.", "ok"); await loadMyBookings(); }
       catch (e) { showToast(e.message, "err"); btn.disabled = false; }
     }));
+    body.querySelectorAll("[data-book-again]").forEach((btn) => btn.addEventListener("click", () => openBook(btn)));
   } catch (e) { body.innerHTML = "<tr><td colspan='5'>" + escapeHtml(e.message) + "</td></tr>"; }
 }
 async function loadJobRequests() {
@@ -96,7 +122,8 @@ async function loadWorkerProfile() {
     document.getElementById("wp-area").value = w.area;
     document.getElementById("wp-phone").value = w.phone;
     document.getElementById("wp-price").value = w.price;
-    document.getElementById("worker-status-line").textContent = "Status: " + w.status + " · Rating ★ " + Number(w.rating).toFixed(1) + " (" + w.reviews + " reviews)";
+    document.getElementById("worker-status-line").textContent = "Status: " + w.status + " · " +
+      (w.avg_rating == null ? "No reviews yet" : "Rating ★ " + Number(w.avg_rating).toFixed(1) + " (" + (Number(w.review_count) || 0) + " reviews)");
     if (w.status === "pending") document.getElementById("worker-pending-panel").style.display = "block";
   } catch (e) {
     document.getElementById("worker-status-line").textContent = e.message;
@@ -134,11 +161,11 @@ function localDateString(d) {
   return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
 }
 function openBook(btn) {
-  bookingWorkerId = Number(btn.dataset.bookFav);
+  bookingWorkerId = Number(btn.dataset.bookFav || btn.dataset.bookAgain);
   document.getElementById("book-title").textContent = "Book " + btn.dataset.name;
-  document.getElementById("book-worker-line").textContent = btn.dataset.service + " · ₹" + btn.dataset.price + " / visit";
+  document.getElementById("book-worker-line").textContent = btn.dataset.service + (Number(btn.dataset.price) ? " · ₹" + btn.dataset.price + " / visit" : "");
   const m = document.getElementById("book-message"); m.textContent = ""; m.className = "form-msg";
-  document.getElementById("book-desc").value = "";
+  document.getElementById("book-desc").value = btn.dataset.desc || "";
   const dateInput = document.getElementById("book-date");
   dateInput.min = localDateString();
   dateInput.value = dateInput.min;

@@ -4,7 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Admin Dashboard | Local Worker Finder</title>
+<script>try{var t=localStorage.getItem("lwf-theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css" />
+<script src="theme.js" defer></script>
 <script src="header.js" defer></script>
 <script src="admin.js" defer></script>
 </head>
@@ -17,6 +19,7 @@
       <a href="account.html">My Account</a>
       <a href="admin.html" class="active">Admin</a>
     </nav>
+    <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">Dark</span></button>
     <div class="header-right" id="header-auth"></div>
   </div>
 </header>
